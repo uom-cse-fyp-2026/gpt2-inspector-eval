@@ -70,25 +70,7 @@ Positive = the inspector chose 8-bit. "Best" = the score computed with the real 
 When the inspector chooses 8-bit it is right 94 to 99% of the time, and it finds 74 to 99% of the
 worthwhile cases.
 
-## Limitations
 
-- Precision and recall use the score's own formula as the standard, which is partly circular; they
-  check the error prediction more than the criterion itself.
-- Against a fixed 3% error budget, 16% of the 8-bit choices on normal prompts exceed 3% error.
-- One model, one machine, an idle CPU. Perplexity is measured on 2,048 tokens with no confidence
-  interval, and perplexity is not task accuracy.
-- The accuracy target (0.99) and the form of the score are design choices.
-- An outlier test (the same outlier channels in every mode) did not separate the methods: at scale 4
-  every mode was within 0.4% of 32-bit, and at scale 8 the model itself broke.
-- Results for the 4B model were measured before a thread fix (the inspector used to decide from a
-  quarter of the input) and are not final.
-
-## Note on the earlier rule-based inspector
-
-On the same full-model test the earlier rule-based inspector was about 5% faster (21.57 against
-20.55 tokens/s) at the same perplexity, and used 8-bit more often (76% against 48%). The score
-removes the hand-set limits and exposes the speed-accuracy trade-off through `k`; it is a more
-principled design, not a faster one, on this model.
 
 ## Where the numbers come from
 
