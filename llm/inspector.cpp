@@ -90,6 +90,10 @@ std::atomic<bool> stop{false};
 std::thread monitor;
 Mode mode = Mode::stock;
 std::string stress_case = "clean";
+// Forward the stressed result in every mode (not only the 8-bit path).
+bool stress_forward = false;
+// Scale used by stress case "outlier".
+float outlier_scale = 4.0f;
 int token_index = 0;
 double monitor_window_us = 0;
 std::atomic<int64_t> monitor_total_us{0};
@@ -407,7 +411,9 @@ void prepare_activation(ggml_tensor * dst, int worker, int workers, void * userd
     std::array<float, QK_K> stressed{};
     // Stress modifies only shadow activations; probe mode forwards the clean computation.
     bool chosen[2] = {false, false};
+    bool extracted = false;
     const auto extract = [&]() {
+    extracted = true;
     for (int offset = worker * QK_K; offset < state.width; offset += workers * QK_K) {
         const float * values = input + offset;
         if (stress_case != "clean") {
@@ -418,6 +424,8 @@ void prepare_activation(ggml_tensor * dst, int worker, int workers, void * userd
                     value = std::copysign(std::max(std::abs(value), 40.0f), value);
                 }
                 if (stress_case == "mixed") value *= (at % 8 < 2 ? 6.0f : .5f);
+                // Fixed outlier channels (like the large channels real models have): 1 in 64 scaled up.
+                if (stress_case == "outlier" && at % 64 == 3) value *= outlier_scale;
                 stressed[i] = value;
                 state.shadow[at] = value;
             }
@@ -438,6 +446,8 @@ void prepare_activation(ggml_tensor * dst, int worker, int workers, void * userd
     };
     if (mode == Mode::scored) {
         run_inspector(state, hardware, result, extract, chosen);
+        // Under stress the 32-bit path reads the stressed copy, so fill it even if the inspector skipped.
+        if (stress_case != "clean" && !extracted) extract();
     } else {
         extract();
     }
@@ -504,7 +514,7 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
                 stats.error += error * error;
                 stats.ref += double(reference) * reference;
             }
-            out[row] = source == x ? reference : dot32(source, scratch.data(), state.width);
+            out[row] = (source == x || stress_forward) ? reference : dot32(source, scratch.data(), state.width);
         }
         stats.fp32_us = elapsed(float_start);
     }
@@ -540,6 +550,8 @@ void configure(Mode selected, const std::vector<int> & enabled, int threads,
         else throw std::runtime_error("NM_INSPECTOR must be unified, eager, selective, optimized or cached");
     }
     force_ineligible = std::getenv("NM_FORCE_INELIGIBLE") != nullptr;
+    stress_forward = std::getenv("NM_STRESS_FORWARD") != nullptr;
+    if (const char * scale = std::getenv("NM_OUTLIER_SCALE")) outlier_scale = std::stof(scale);
     if (const char * decision = std::getenv("NM_DECISION")) {
         const std::string text(decision);
         if (text == "rules") decision_rules = true;

@@ -37,3 +37,7 @@ mode, perplexity, tokens/s, 8-bit use:
 fp32 24.615, 19.23, 0%; a8 24.598, 23.08, 100%; old rules 24.580, 21.79, 77%; scored k=12 24.616, 20.49, 49%
 scored/fp32 = 1.065 (CI 1.046-1.088); scored/a8 = 0.888; scored/old = 0.940 (CI 0.929-0.951)
 Perplexity differences (<0.04 on 2,048 tokens) are not meaningful.
+
+## Outlier test (same outlier channels in every mode), Qwen3-0.6B, perplexity
+scale 4: 32-bit 118.87, always 8-bit 119.39, old rules 118.86, new score 119.09 (all within 0.4%)
+scale 8: model breaks in every mode (about 450,000 to 520,000), no comparison possible
