@@ -1,0 +1,32 @@
+ERROR PREDICTION on held-out prompts (fitted on calibration prompts only)
+predictor      inputs   correlation  mean abs error
+A loss only    clean          0.955         0.00285
+A loss only    all            0.916         0.00216
+B loss + peak  clean          0.977         0.00165
+B loss + peak  all            0.969         0.00136
+C log-log      clean          0.980         0.00157
+C log-log      all            0.971         0.00131
+
+=== 8-bit is 'actually best' when: score (real-error score says 8-bit) ===
+predictor      inputs      TP      FP      FN      TN  precision  recall false-pos rate
+A loss only    clean    37440     550   13287   45491      98.6%   73.8%           1.2%
+A loss only    spike    25495     426     224   70623      98.4%   99.1%           0.6%
+A loss only    mixed    62903    4073    3083   26709      93.9%   95.3%          13.2%
+B loss + peak  clean    40802     675    9925   45366      98.4%   80.4%           1.5%
+B loss + peak  spike    25593     494     126   70555      98.1%   99.5%           0.7%
+B loss + peak  mixed    64613    5919    1373   24863      91.6%   97.9%          19.2%
+C log-log      clean    42003     727    8724   45314      98.3%   82.8%           1.6%
+C log-log      spike    25596     504     123   70545      98.1%   99.5%           0.7%
+C log-log      mixed    64667    5871    1319   24911      91.7%   98.0%          19.1%
+
+=== 8-bit is 'actually best' when: safe (real error <= 3%) ===
+predictor      inputs      TP      FP      FN      TN  precision  recall false-pos rate
+A loss only    clean    35710    2280   47045   11733      94.0%   43.2%          16.3%
+A loss only    spike    18575    7346   50262   20585      71.7%   27.0%          26.3%
+A loss only    mixed    66563     413   25855    3937      99.4%   72.0%           9.5%
+B loss + peak  clean    39197    2280   43558   11733      94.5%   47.4%          16.3%
+B loss + peak  spike    18741    7346   50096   20585      71.8%   27.2%          26.3%
+B loss + peak  mixed    70124     408   22294    3942      99.4%   75.9%           9.4%
+C log-log      clean    40450    2280   42305   11733      94.7%   48.9%          16.3%
+C log-log      spike    18754    7346   50083   20585      71.9%   27.2%          26.3%
+C log-log      mixed    70127     411   22291    3939      99.4%   75.9%           9.4%
