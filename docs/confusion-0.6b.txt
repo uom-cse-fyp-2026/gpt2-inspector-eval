@@ -1,0 +1,20 @@
+
+=== 8-bit is 'actually best' when: safe (real error <= 3%) ===
+decision   inputs      TP      FP      FN      TN  precision  recall false-pos rate
+new score  clean    35710    2280   47045   11733      94.0%   43.2%          16.3%
+new score  spike    18575    7346   50262   20585      71.7%   27.0%          26.3%
+new score  mixed    66563     413   25855    3937      99.4%   72.0%           9.5%
+old rules  clean    72630      41   10125   13972      99.9%   87.8%           0.3%
+old rules  spike    29815     192   39022   27739      99.4%   43.3%           0.7%
+old rules  mixed    83631     125    8787    4225      99.9%   90.5%           2.9%
+
+=== 8-bit is 'actually best' when: score (real-error score says 8-bit) ===
+decision   inputs      TP      FP      FN      TN  precision  recall false-pos rate
+new score  clean    37440     550   13287   45491      98.6%   73.8%           1.2%
+new score  spike    25495     426     224   70623      98.4%   99.1%           0.6%
+new score  mixed    62903    4073    3083   26709      93.9%   95.3%          13.2%
+old rules  clean    44895   27776    5832   18265      61.8%   88.5%          60.3%
+old rules  spike     6410   23597   19309   47452      21.4%   24.9%          33.2%
+old rules  mixed    63443   20313    2543   10469      75.7%   96.1%          66.0%
+
+TP: chose 8-bit and it was best. FP: chose 8-bit but it was not best. FN: chose 32-bit but 8-bit was best. TN: chose 32-bit and 8-bit was not best.
