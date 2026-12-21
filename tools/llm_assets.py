@@ -70,8 +70,9 @@ def install_hook(source):
         raise RuntimeError("Pinned llama.cpp FFN hook contract changed")
     after = after.replace(up, """    ggml_tensor * tmp = nullptr;
     ggml_tensor * nm_gate = nullptr;
-    if (n_tokens == 1 && type_gate == LLM_FFN_PAR && type_op == LLM_FFN_SILU &&
-            !up_b && !gate_b && !act_scales && (!loras || loras->empty())) {
+    const bool nm_swiglu = gate && !up_b && !gate_b && type_gate == LLM_FFN_PAR && type_op == LLM_FFN_SILU;
+    const bool nm_gpt2 = !gate && type_op == LLM_FFN_GELU;  // GPT-2: the up bias is added afterwards
+    if (n_tokens == 1 && (nm_swiglu || nm_gpt2) && !act_scales && (!loras || loras->empty())) {
         nm_llm::append_ffn(ctx0, cur, up, gate, il, tmp, nm_gate);
     }
     if (!tmp) {
@@ -164,7 +165,9 @@ def validate_snapshot(path, alias):
     model = MODELS[alias]
     config = json.loads((path / "config.json").read_text(encoding="utf-8"))
     if (model["architecture"] not in config["architectures"] or
-            (config["hidden_size"], config["intermediate_size"], config["num_hidden_layers"]) !=
+            ((config["n_embd"], config.get("n_inner") or 4 * config["n_embd"], config["n_layer"])
+             if "n_embd" in config else
+             (config["hidden_size"], config["intermediate_size"], config["num_hidden_layers"])) !=
             (model["hidden"], model["intermediate"], model["layers"])):
         raise ValueError(f"{alias} model configuration does not match the catalog")
     for name in (*model["tokenizer"], *weight_files(path)):

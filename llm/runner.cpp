@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "inspector.hpp"
 #include "llama.h"
 
@@ -95,7 +96,7 @@ std::vector<nm_llm::LayerPolicy> read_policy(const std::string & path, const std
         }
         result.push_back(policy);
     }
-    if (result.size() != layers.size() * 2) throw std::runtime_error("Incomplete numeric policy");
+    if (result.size() != layers.size() * 2 && result.size() != layers.size()) throw std::runtime_error("Incomplete numeric policy");
     return result;
 }
 
@@ -118,7 +119,7 @@ std::vector<nm_llm::ScoredPolicy> read_scored(const std::string & path, const st
         }
         result.push_back(item);
     }
-    if (result.size() != layers.size() * 2) throw std::runtime_error("Incomplete scored policy");
+    if (result.size() != layers.size() * 2 && result.size() != layers.size()) throw std::runtime_error("Incomplete scored policy");
     return result;
 }
 
@@ -305,7 +306,19 @@ void process(const std::string & path, llama_context * ctx, const llama_vocab * 
         if (fields.size() != 6) throw std::runtime_error("Invalid request row");
         Request request{fields[0], fields[1], fields[2], std::stoi(fields[3]), std::stoi(fields[4]), unhex(fields[5])};
         auto tokens = tokenize(vocab, request.text);
-        if (request.task == "corpus") {
+        if (request.task == "corpus_full") {
+            // Overlapping windows: every token after the first `prefix` tokens is scored exactly once.
+            request.task = "score";
+            const auto corpus_id = request.id;
+            const int total = tokens.size(), prefix = request.prefix, step = request.count;
+            for (int start = 0, win = 0; start + prefix + 1 < total; start += step, ++win) {
+                request.id = corpus_id + "-" + std::to_string(win);
+                request.count = std::min(step, total - start - prefix - 1);
+                const auto first = tokens.begin() + start;
+                execute(request, {first, first + prefix + request.count + 1}, ctx, vocab, cpus, layers);
+                std::fflush(stdout);
+            }
+        } else if (request.task == "corpus") {
             const auto stride = request.prefix + request.count + 1;
             const int count = std::min<int>(64, tokens.size() / stride);
             if (count != 64) throw std::runtime_error("Corpus must contain 64 disjoint evaluation windows");
@@ -353,7 +366,7 @@ int main(int argc, char ** argv) {
         auto params = llama_model_default_params();
         params.n_gpu_layers = 0;
         // Use ordinary CPU blocks for the custom operations. Both Q4_K variants read exactly these bytes.
-        params.use_extra_bufts = mode == Mode::stock;
+        params.use_extra_bufts = mode == Mode::stock && !std::getenv("NM_NO_REPACK");
         std::unique_ptr<llama_model, decltype(&llama_model_free)> model(
             llama_model_load_from_file(options.at("--model").c_str(), params), llama_model_free);
         if (!model) throw std::runtime_error("Could not load selected GGUF model");

@@ -56,6 +56,7 @@ struct alignas(64) KernelStats {
 };
 
 struct Layer {
+    int projections = 2;
     int id = 0;
     int width = 0;
     LayerPolicy policy[2]{};
@@ -586,11 +587,12 @@ void append_ffn(ggml_context * ctx, ggml_tensor * input, ggml_tensor * up, ggml_
         input->ne[1] != 1 || input->ne[2] != 1 || input->ne[3] != 1) return;
     if (input->type != GGML_TYPE_F32 || !ggml_is_contiguous(input) ||
         input->ne[0] > max_width || input->ne[0] % QK_K ||
-        !compatible(up, input) || !compatible(gate, input)) {
+        !compatible(up, input) || (gate && !compatible(gate, input))) {
         invalid("expected contiguous Q4_K weights and one contiguous F32 input row");
     }
     auto * state = layers[layer].get();
     state->width = input->ne[0];
+    state->projections = gate ? 2 : 1;
     ggml_tensor * input_args[] = {input};
     auto * prepared = ggml_custom_4d(ctx, GGML_TYPE_I32, 1, 1, 1, 1, input_args, 1,
         prepare_activation, mode == Mode::parallel_probe ? GGML_N_TASKS_MAX : 1, state);
@@ -598,7 +600,7 @@ void append_ffn(ggml_context * ctx, ggml_tensor * input, ggml_tensor * up, ggml_
     ggml_tensor * gate_args[] = {gate, input, prepared};
     up_output = ggml_custom_4d(ctx, GGML_TYPE_F32, up->ne[1], 1, 1, 1, up_args, 3,
         project<0>, GGML_N_TASKS_MAX, state);
-    gate_output = ggml_custom_4d(ctx, GGML_TYPE_F32, gate->ne[1], 1, 1, 1, gate_args, 3,
+    if (gate) gate_output = ggml_custom_4d(ctx, GGML_TYPE_F32, gate->ne[1], 1, 1, 1, gate_args, 3,
         project<1>, GGML_N_TASKS_MAX, state);
 }
 
@@ -615,7 +617,7 @@ bool ready(int count) {
     if (mode == Mode::stock) return true;
     int found = 0;
     for (const auto & state : layers) {
-        if (state && state->prepared && state->invoked[0] && state->invoked[1]) ++found;
+        if (state && state->prepared && state->invoked[0] && (state->projections == 1 || state->invoked[1])) ++found;
     }
     return found == count;
 }
@@ -624,7 +626,7 @@ void report() {
     for (const auto & state : layers) {
         if (!state || !state->prepared) continue;
         const auto combined = combine(*state);
-        for (int p = 0; p < 2; ++p) {
+        for (int p = 0; p < state->projections; ++p) {
             double reference = 0, error = 0, a8 = 0, fp32 = 0;
             for (int i = 0; i < state->execution_workers[p]; ++i) {
                 const auto & part = state->kernel[p][i];
@@ -637,7 +639,7 @@ void report() {
                 token_index, state->id, p, state->selected[p], state->hardware,
                 peak_to_rms(*state, combined), relative_residual(combined),
                 std::sqrt(error) / std::max(std::sqrt(reference), 1e-12),
-                combined.us * .5, state->decide_us * .5, a8, fp32);
+                combined.us / state->projections, state->decide_us / state->projections, a8, fp32);
         }
     }
 }

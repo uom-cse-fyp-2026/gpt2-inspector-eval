@@ -15,7 +15,7 @@ def swap(name, old, new, count=1):
 
 
 F = "llm/inspector.cpp"
-swap(F, "compatible(gate, input)) {", "(gate && !compatible(gate, input))) {")
+swap(F, "!compatible(gate, input)) {", "(gate && !compatible(gate, input))) {")
 swap(F, "    state->width = input->ne[0];\n", "    state->width = input->ne[0];\n    state->projections = gate ? 2 : 1;\n")
 swap(F, "    gate_output = ggml_custom_4d(", "    if (gate) gate_output = ggml_custom_4d(")
 swap(F, "state->invoked[0] && state->invoked[1]) ++found;",

@@ -103,6 +103,35 @@
         "tokenizer.json",
         "tokenizer_config.json"
       ]
+    },
+    "gpt2": {
+      "repo": "openai-community/gpt2",
+      "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "architecture": "GPT2LMHeadModel",
+      "gguf_architecture": "gpt2",
+      "hidden": 768,
+      "intermediate": 3072,
+      "layers": 12,
+      "projections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "vocab.json",
+        "merges.txt"
+      ]
     }
   }
 }
