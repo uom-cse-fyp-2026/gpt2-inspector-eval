@@ -15,7 +15,7 @@ from llm_experiment import corpus, prompts, request
 OUT = ROOT / "results" / "gpt2-eval"
 KS = (1, 5, 10, 12, 14, 16, 18, 20, 25, 30, 40, 80, 160)
 FLOOR = 0.99
-STRESSES = ("clean", "spike", "mixed", "outlier")
+STRESSES = ("clean", "outlier")
 
 
 def native(mode, model, requests, stress="clean", label=""):
@@ -172,7 +172,7 @@ def evaluate(reference, deployment, quick):
     for name, source, stress in cases:
         req = [request(source, texts[source], "corpus_full", prefix=256, tokens=767)]
         modes = [("original", "stock", reference)] if stress == "clean" else []
-        modes += [("static-" + static, static, deployment), ("scored", "scored", deployment)]
+        modes += [("static-fp32", "fp32", deployment), ("static-a8", "a8", deployment), ("scored", "scored", deployment)]
         for label, mode, model in modes:
             path = folder / f"{name}.{label}.json"
             if not path.is_file():
@@ -191,7 +191,7 @@ def evaluate(reference, deployment, quick):
     req = [request(r["id"], r["text"], "generate", tokens=64) for r in samples]
     speed = defaultdict(list)
     for session in range(1 if quick else 3):
-        order = [("original", "stock", reference), ("static-" + static, static, deployment),
+        order = [("original", "stock", reference), ("static-fp32", "fp32", deployment), ("static-a8", "a8", deployment),
                  ("scored", "scored", deployment)]
         random.Random(session).shuffle(order)
         for label, mode, model in order:

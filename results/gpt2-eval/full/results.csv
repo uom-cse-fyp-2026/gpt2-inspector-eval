@@ -1,0 +1,16 @@
+input,mode,tokens_scored,perplexity,use_8bit_pct,inspector_us_per_call,peak_memory_mib,seconds
+wikitext,original,285964,25.4454,,,346,6821
+wikitext,static-fp32,285964,41.5641,0.0,,192,4532
+wikitext,static-a8,285964,41.5899,100.0,,192,4162
+wikitext,scored,285964,41.6,99.9,4.753,192,4118
+code,original,56563,10.7878,,,313,1326
+code,static-fp32,56563,12.5152,0.0,,167,904
+code,static-a8,56563,12.5401,100.0,,167,828
+code,scored,56563,12.5383,99.9,4.801,167,835
+random-chars,original,15373,241.6174,,,311,361
+random-chars,static-fp32,15373,454.3188,0.0,,165,245
+random-chars,static-a8,15373,454.5872,100.0,,165,226
+random-chars,scored,15373,454.5689,99.7,4.793,165,227
+wikitext+outlier,static-fp32,285964,78.053,0.0,,192,4538
+wikitext+outlier,static-a8,285964,78.2601,100.0,,192,4173
+wikitext+outlier,scored,285964,78.3058,99.9,7.486,193,4129
