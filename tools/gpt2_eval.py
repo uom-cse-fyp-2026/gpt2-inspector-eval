@@ -9,7 +9,7 @@ import argparse, csv, json, math, os, random, statistics, subprocess, sys, tempf
 from collections import defaultdict
 from pathlib import Path
 
-from llm_assets import BINARY, MODELS, ROOT, locked, DEPS, prepare
+from llm_assets import BINARY, MODELS, ROOT, locked, DEPS, prepare, source_tree
 from llm_experiment import corpus, prompts, request
 
 OUT = ROOT / "results" / "gpt2-eval"
@@ -60,6 +60,20 @@ def native(mode, model, requests, stress="clean", label=""):
                 raise RuntimeError("Native run failed:\n" + errors.read_text(errors="replace")[-1500:])
         out["seconds"] = time.time() - started
         return out
+
+
+def fix_converter():
+    """The pinned converter means to skip GPT-2's attention mask buffers but then tries to map them."""
+    path = source_tree() / "conversion" / "gpt2.py"
+    old = """            yield from super().modify_tensors(data_torch, name, bid)
+            return
+
+        if name.endswith"""
+    text = path.read_text(encoding="utf-8")
+    if old in text:
+        path.write_text(text.replace(old, """            return
+
+        if name.endswith"""), encoding="utf-8")
 
 
 def ppl(result):
@@ -217,6 +231,7 @@ def main():
     THREADS = ARGS.threads
     OUT.mkdir(parents=True, exist_ok=True)
     with locked(DEPS / "llm-run.lock"):
+        fix_converter()
         reference, deployment, _ = prepare("gpt2")
         if ARGS.command == "check":
             check(reference, deployment)
